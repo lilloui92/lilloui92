@@ -1,393 +1,154 @@
-
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>OpeningLab — Free Interactive Chess Opening Trainer</title>
-  <meta name="description" content="Train all major chess openings and variations for free with interactive drills, move feedback, and strategy guides." />
+  <meta name="description" content="Master chess openings and variations for free with interactive drills, real-time move coaching, and strategy guides." />
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
   <script src="https://cloudflare.com"></script>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #111827;
-      --card-hover: #1e293b;
-      --border: #1f2937;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #10b981;
-      --accent-hover: #059669;
-      --danger: #ef4444;
-      --sq-light: #eeeed2;
-      --sq-dark: #769656;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); line-height: 1.6; }
-    header { background: var(--card); border-bottom: 1px solid var(--border); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .logo { font-size: 1.3rem; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 8px; }
-    .logo span { color: var(--accent); }
-    .badge { background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
-    .container { max-width: 1200px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
-    @media (max-width: 860px) { .container { grid-template-columns: 1fr; } }
-
-    /* Sidebar */
-    .sidebar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; height: fit-content; }
-    .search-box { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); margin-bottom: 12px; font-size: 0.9rem; }
-    .filters { display: flex; gap: 6px; margin-bottom: 14px; }
-    .filter-btn { flex: 1; padding: 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; font-size: 0.8rem; font-weight: 600; }
-    .filter-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
-    .opening-item { border: 1px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; background: #0f172a; }
-    .opening-header { padding: 12px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .opening-header:hover { background: var(--card-hover); }
-    .opening-title { font-weight: 700; font-size: 0.95rem; }
-    .opening-meta { font-size: 0.75rem; color: var(--muted); }
-    .var-toggle { background: var(--card-hover); border: none; color: var(--muted); width: 100%; padding: 6px 12px; text-align: left; font-size: 0.78rem; cursor: pointer; border-top: 1px solid var(--border); display: flex; justify-content: space-between; }
-    .var-toggle:hover { color: var(--text); }
-    .var-list { display: none; background: #090d16; padding: 6px; border-top: 1px solid var(--border); }
-    .var-list.open { display: block; }
-    .var-btn { width: 100%; text-align: left; padding: 8px 10px; border: none; background: transparent; color: var(--muted); font-size: 0.82rem; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; }
-    .var-btn:hover, .var-btn.active { background: var(--card-hover); color: var(--accent); font-weight: 600; }
-
-    /* Trainer Area */
-    .trainer-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
-    .status-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-    .mode-pill { font-size: 0.78rem; padding: 4px 10px; border-radius: 6px; background: var(--card-hover); color: var(--accent); font-weight: 600; }
-    .board-wrap { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
-    #board { width: 100%; max-width: 440px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(8, 1fr); border: 4px solid #1e293b; border-radius: 6px; overflow: hidden; user-select: none; touch-action: manipulation; }
-    .sq { display: flex; align-items: center; justify-content: center; font-size: clamp(26px, 5.5vw, 44px); cursor: pointer; position: relative; }
-    .sq.light { background: var(--sq-light); color: #111; }
-    .sq.dark { background: var(--sq-dark); color: #111; }
-    .sq.selected { box-shadow: inset 0 0 0 4px #f59e0b; }
-    .sq.hint-from { box-shadow: inset 0 0 0 4px #3b82f6; }
-    .sq.hint-to::after { content: ""; width: 32%; height: 32%; background: rgba(59, 130, 246, 0.75); border-radius: 50%; }
-    .sq.flash-good { background: #34d399 !important; }
-    .sq.flash-bad { background: #f87171 !important; }
-    .piece { pointer-events: none; line-height: 1; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
-
-    .coach-panel { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 12px; }
-    .feedback-box { padding: 14px; border-radius: 8px; background: #0f172a; border-left: 4px solid var(--accent); font-size: 0.92rem; }
-    .feedback-box.error { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.1); }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-hover); color: var(--text); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
-    .btn:hover { border-color: var(--accent); }
-    .btn-primary { background: var(--accent); color: #052e16; border: none; grid-column: span 2; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .moves-box { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-family: monospace; font-size: 0.85rem; color: var(--muted); min-height: 60px; }
-
-    /* Strategy Guide & Ad Slots */
-    .guide-card { margin-top: 24px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 22px; }
-    .guide-card h2 { font-size: 1.25rem; margin-bottom: 10px; color: var(--accent); }
-    .guide-card p { color: #cbd5e1; margin-bottom: 12px; font-size: 0.95rem; }
-    .ad-slot { margin-top: 20px; padding: 16px; border: 1px dashed #334155; border-radius: 8px; text-align: center; color: #64748b; font-size: 0.75rem; }
-    footer { max-width: 1200px; margin: 30px auto; padding: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.82rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    footer a { color: var(--accent); text-decoration: none; margin-right: 14px; }
-  </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">♟️ Opening<span>Lab</span></div>
-  <div class="badge">100% Free Forever • All Openings Unlocked</div>
-</header>
-
-<div class="container">
-  <aside class="sidebar">
-    <input type="text" id="searchInput" class="search-box" placeholder="Search opening or variation..." />
-    <div class="filters">
-      <button class="filter-btn active" data-side="all">All</button>
-      <button class="filter-btn" data-side="w">White</button>
-      <button class="filter-btn" data-side="b">Black</button>
-    </div>
-    <div id="openingList"></div>
-  </aside>
-
-  <main>
-    <div class="trainer-card">
-      <div class="status-bar">
-        <div>
-          <h1 id="currentTitle" style="font-size:1.3rem;">Italian Game</h1>
-          <div id="currentVarName" style="color:var(--muted); font-size:0.85rem;">Random Drill: Giuoco Piano</div>
-        </div>
-        <span class="mode-pill" id="modeBadge">Mode: Random Line</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <button id="mobileMenuBtn" class="icon-btn mobile-only" aria-label="Open Openings">☰</button>
+        <div class="logo-mark">♞</div>
+        <span class="brand-name">Opening<span>Lab</span></span>
       </div>
+      <div class="header-right">
+        <div class="stat-pill" title="Daily Streak">🔥 <span id="streakCount">0</span></div>
+        <div class="stat-pill" title="Lines Mastered">🏆 <span id="masteredCount">0</span></div>
+        <span class="free-badge">100% Free • All Unlocked</span>
+      </div>
+    </div>
+  </header>
 
-      <div class="board-wrap">
-        <div id="board"></div>
-        <div class="coach-panel">
-          <div class="feedback-box" id="feedbackBox">Your turn! Tap a piece and tap its destination square.</div>
-          <div class="controls">
-            <button class="btn" id="hintBtn">💡 Hint</button>
-            <button class="btn" id="resetBtn">🔄 Reset Line</button>
-            <button class="btn btn-primary" id="nextRandomBtn">🎲 Next Random Variation</button>
+  <div class="app-shell">
+    <!-- Sidebar Backdrop for Mobile -->
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Left Sidebar: Openings & Variations -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-header mobile-only">
+          <span>Choose Opening</span>
+          <button id="closeSidebarBtn" class="icon-btn">✕</button>
+        </div>
+        <div class="search-wrap">
+          <input type="text" id="searchInput" placeholder="Search opening, variation, ECO..." autocomplete="off" />
+        </div>
+        <div class="filter-tabs">
+          <button class="tab-btn active" data-side="all">All</button>
+          <button class="tab-btn" data-side="w">White</button>
+          <button class="tab-btn" data-side="b">Black</button>
+        </div>
+      </div>
+      <div id="openingList" class="opening-list"></div>
+    </aside>
+
+    <!-- Center: Interactive Chessboard & Coach -->
+    <main class="main-content">
+      <section class="trainer-panel">
+        <div class="trainer-header">
+          <div>
+            <div class="eco-row">
+              <span id="ecoBadge" class="eco-badge">C50</span>
+              <span id="modePill" class="mode-pill">Random Line Drill</span>
+            </div>
+            <h1 id="openingTitle" class="opening-heading">Italian Game</h1>
+            <p id="variationSubtitle" class="variation-sub">Giuoco Piano</p>
           </div>
-          <div class="moves-box" id="pgnBox">Moves: (Start of game)</div>
+          <div class="progress-wrap">
+            <span id="moveCounter" class="move-counter">Move 0 / 0</span>
+            <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+          </div>
         </div>
+
+        <div class="board-stage">
+          <div class="board-frame">
+            <div id="board" class="chessboard"></div>
+          </div>
+
+          <div class="coach-sidebar">
+            <div id="feedbackCard" class="feedback-card">
+              <div class="feedback-label">COACH</div>
+              <div id="feedbackText">Select a piece to begin your opening drill.</div>
+            </div>
+
+            <div class="action-grid">
+              <button id="hintBtn" class="action-btn">💡 Hint</button>
+              <button id="flipBtn" class="action-btn">⇅ Flip</button>
+              <button id="resetBtn" class="action-btn">↺ Reset</button>
+              <button id="soundBtn" class="action-btn">🔊 Sound</button>
+              <button id="nextRandomBtn" class="action-btn primary-btn">🎲 Next Random Variation</button>
+            </div>
+
+            <div class="pgn-card">
+              <div class="pgn-header">
+                <span>Move History</span>
+                <span id="accuracyDisplay">100% Accuracy</span>
+              </div>
+              <div id="pgnMoves" class="pgn-moves">Game start</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- High-Viewability Ad Slot (Between Board & Guide) -->
+      <div class="ad-container">
+        <span class="ad-label">Advertisement</span>
+        <div class="ad-box">Responsive Banner Ad Slot (728×90 / 320×100)</div>
+      </div>
+
+      <!-- Written Strategy Guide for SEO & AdSense -->
+      <article class="strategy-article">
+        <h2 id="guideTitle">Italian Game — Complete Strategy & Key Ideas</h2>
+        <div id="guideBody" class="guide-body"></div>
+      </article>
+    </main>
+
+    <!-- Desktop Right Rail: Stats & Ad Slot -->
+    <aside class="right-rail desktop-only">
+      <div class="rail-card">
+        <h3>Session Stats</h3>
+        <div class="rail-stat"><span>Lines Completed</span><strong id="railCompleted">0</strong></div>
+        <div class="rail-stat"><span>Move Accuracy</span><strong id="railAccuracy">100%</strong></div>
+        <div class="rail-stat"><span>Active Side</span><strong id="railSide">White</strong></div>
+      </div>
+      <div class="ad-container vertical-ad">
+        <span class="ad-label">Advertisement</span>
+        <div class="ad-box tall">Sidebar Ad Slot (300×250)</div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>© 2026 OpeningLab — Free Chess Opening Trainer</div>
+      <div class="footer-links">
+        <button class="link-btn" onclick="openModal('about')">About</button>
+        <button class="link-btn" onclick="openModal('privacy')">Privacy Policy</button>
       </div>
     </div>
+  </footer>
 
-    <article class="guide-card" id="guideSection">
-      <h2 id="guideHeading">Italian Game Strategy & Key Ideas</h2>
-      <p id="guideText"></p>
-    </article>
-
-    <div class="ad-slot">Advertisement Space (Ready for Google AdSense)</div>
-  </main>
-</div>
-
-<footer>
-  <div>© 2026 OpeningLab — Free Chess Opening Trainer</div>
-  <div>
-    <a href="#about" onclick="alert('OpeningLab is a 100% free interactive chess opening trainer built for players of all levels.')">About</a>
-    <a href="#privacy" onclick="alert('Privacy Policy: OpeningLab stores training progress locally in your browser. Third-party ad networks may use cookies to serve relevant ads.')">Privacy Policy</a>
+  <!-- Compliance Modal -->
+  <div id="infoModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-top">
+        <h3 id="modalTitle">About OpeningLab</h3>
+        <button onclick="closeModal()" class="icon-btn">✕</button>
+      </div>
+      <div id="modalContent" class="modal-body"></div>
+    </div>
   </div>
-</footer>
 
-<script>
-const OPENINGS = [
-  {
-    id: "italian",
-    name: "Italian Game",
-    eco: "C50",
-    side: "w",
-    guide: "The Italian Game (1. e4 e5 2. Nf3 Nc6 3. Bc4) is one of the oldest and most instructive chess openings. White rapidly develops the bishop to c4, eyeing Black's weakest square on f7 while preparing to castle kingside and strike in the center with c3 and d4. Beginners love it for quick attacking chances, while grandmasters use slow Giuoco Pianissimo setups for deep positional maneuvering.",
-    variations: [
-      { name: "Giuoco Piano (Main Line)", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","c3","Nf6","d3","O-O"], note: "Build a strong pawn center slowly with c3 and d3 before breaking open the board." },
-Use code with caution.
-{ name: "Evans Gambit", moves: ["e4","e5","Nf3","Nc6","Bc4","Bc5","b4","Bxb4","c3","Ba5"], note: "Sacrifice the b4 pawn to gain rapid central control with c3 and d4." },
-{ name: "Fried Liver Setup (Knight Attack)", moves: ["e4","e5","Nf3","Nc6","Bc4","Nf6","Ng5","d5","exd5","Na5"], note: "Immediate pressure on f7 forces Black to play sharply to avoid losing material." }
-]
-},
-{
-id: "sicilian",
-name: "Sicilian Defense",
-eco: "B20",
-side: "b",
-guide: "The Sicilian Defense (1. e4 c5) is Black's highest-scoring response to 1. e4. Instead of mirroring White's pawn in the center, Black fights for the d4 square asymmetrically from the flank. This creates unbalanced, dynamic middlegames where Black often attacks on the queenside along the half-open c-file while White launches kingside storms.",
-variations: [
-{ name: "Najdorf Variation", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","a6"], note: "6...a6 controls b5 and prepares flexible queenside expansion with ...e5 or ...b5." },
-{ name: "Dragon Variation", moves: ["e4","c5","Nf3","d6","d4","cxd4","Nxd4","Nf6","Nc3","g6"], note: "Fianchettoing the dark-squared bishop creates a powerful laser beam down the h8-a1 diagonal." },
-{ name: "Alapin Variation (vs 2. c3)", moves: ["e4","c5","c3","Nf6","e5","Nd5","d4","cxd4"], note: "Counter White's anti-Sicilian 2. c3 immediately by attacking the e4 pawn with ...Nf6." }
-]
-},
-{
-id: "queens-gambit",
-name: "Queen's Gambit",
-eco: "D06",
-side: "w",
-guide: "The Queen's Gambit (1. d4 d5 2. c4) offers a wing pawn to deflect Black's central d5 pawn. It is not a true gambit because White can easily regain the pawn if Black captures it, while enjoying superior central control and smooth piece development. It leads to rich strategic battles over key central squares.",
-variations: [
-{ name: "Queen's Gambit Declined (Orthodox)", moves: ["d4","d5","c4","e6","Nc3","Nf6","Bg5","Be7"], note: "Pinning the f6 knight increases pressure on Black's central d5 defender." },
-{ name: "Queen's Gambit Accepted", moves: ["d4","d5","c4","dxc4","Nf3","Nf6","e3","e6"], note: "Develop the knight first to prevent ...e5 and smoothly recapture the c4 pawn with your bishop." },
-{ name: "Slav Defense (Exchange)", moves: ["d4","d5","c4","c6","cxd5","cxd5","Nc3","Nf6"], note: "Symmetrical structure where White develops cleanly and fights for open files." }
-]
-},
-{
-id: "caro-kann",
-name: "Caro-Kann Defense",
-eco: "B10",
-side: "b",
-guide: "The Caro-Kann Defense (1. e4 c6 2. d4 d5) is renowned for rock-solid pawn structure and reliable endgame prospects. Unlike the French Defense, Black keeps the light-squared bishop free to develop outside the pawn chain to f5 or g4 before playing ...e6.",
-variations: [
-{ name: "Classical Variation", moves: ["e4","c6","d4","d5","Nc3","dxe4","Nxe4","Bf5"], note: "Bring the light-squared bishop out to f5 with tempo on White's centralized knight." },
-{ name: "Advance Variation (3...Bf5)", moves: ["e4","c6","d4","d5","e5","Bf5","Nf3","e6"], note: "Develop the bishop before locking the chain with ...e6, then prepare ...c5 to undermine White's center." }
-]
-}
-];
-const PIECES = { p:"♟", r:"♜", n:"♞", b:"♝", q:"♛", k:"♚", P:"♙", R:"♖", N:"♘", B:"♗", Q:"♕", K:"♔" };
-let game = new Chess();
-let currentOpening = OPENINGS[0];
-let currentVar = currentOpening.variations[0];
-let moveIndex = 0;
-let isRandomMode = true;
-let selectedSq = null;
-let hintStage = 0;
-let sideFilter = "all";
-function renderSidebar() {
-const query = document.getElementById("searchInput").value.toLowerCase();
-const list = document.getElementById("openingList");
-list.innerHTML = "";
-OPENINGS.filter(op => {
-const matchSide = sideFilter === "all" || op.side === sideFilter;
-const matchText = op.name.toLowerCase().includes(query) || op.variations.some(v => v.name.toLowerCase().includes(query));
-return matchSide && matchText;
-}).forEach(op => {
-const item = document.createElement("div");
-item.className = "opening-item";
-const header = document.createElement("div");
-header.className = "opening-header";
-header.innerHTML = <div><div class="opening-title">${op.name}</div><div class="opening-meta">Play as ${op.side === "w" ? "White" : "Black"} • ${op.variations.length} variations</div></div><span>▶</span>;
-header.onclick = () => startRandomOpening(op);
-const toggle = document.createElement("button");
-toggle.className = "var-toggle";
-toggle.innerHTML = <span>View All Variations</span><span>▼</span>;
-const varList = document.createElement("div");
-varList.className = "var-list" + (op.id === currentOpening.id ? " open" : "");
-toggle.onclick = () => varList.classList.toggle("open");
-op.variations.forEach(v => {
-const btn = document.createElement("button");
-btn.className = "var-btn" + (v === currentVar ? " active" : "");
-btn.textContent = v.name;
-btn.onclick = () => startSpecificVariation(op, v);
-varList.appendChild(btn);
-});
-item.appendChild(header);
-item.appendChild(toggle);
-item.appendChild(varList);
-list.appendChild(item);
-});
-}
-function startRandomOpening(op) {
-currentOpening = op;
-isRandomMode = true;
-const rand = op.variations[Math.floor(Math.random() * op.variations.length)];
-loadLine(rand);
-}
-function startSpecificVariation(op, variation) {
-currentOpening = op;
-isRandomMode = false;
-loadLine(variation);
-}
-function loadLine(variation) {
-currentVar = variation;
-game = new Chess();
-moveIndex = 0;
-selectedSq = null;
-hintStage = 0;
-document.getElementById("currentTitle").textContent = currentOpening.name;
-document.getElementById("currentVarName").textContent = currentVar.name;
-document.getElementById("modeBadge").textContent = isRandomMode ? "Mode: Random Line" : "Mode: Specific Line";
-document.getElementById("guideHeading").textContent = ${currentOpening.name} — Strategy & Key Ideas;
-document.getElementById("guideText").textContent = currentOpening.guide;
-document.title = ${currentOpening.name} (${currentVar.name}) — OpeningLab Free Trainer;
-renderSidebar();
-renderBoard();
-updatePGN();
-if (currentOpening.side === "b") {
-setFeedback("White to move first...", false);
-setTimeout(playOpponentMove, 400);
-} else {
-setFeedback(Your turn as White! ${currentVar.note}, false);
-}
-}
-function renderBoard() {
-const boardEl = document.getElementById("board");
-boardEl.innerHTML = "";
-const isFlipped = currentOpening.side === "b";
-const files = isFlipped ? ["h","g","f","e","d","c","b","a"] : ["a","b","c","d","e","f","g","h"];
-const ranks = isFlipped ? [1,2,3,4,5,6,7,8] :;
-const expectedMoveObj = getExpectedMoveObj();
-ranks.forEach((r, rIdx) => {
-files.forEach((f, fIdx) => {
-const sqName = f + r;
-const sq = document.createElement("div");
-const isLight = (r + f.charCodeAt(0)) % 2 !== 0;
-sq.className = "sq " + (isLight ? "light" : "dark");
-sq.dataset.sq = sqName;
-if (selectedSq === sqName) sq.classList.add("selected");
-if (hintStage >= 1 && expectedMoveObj && expectedMoveObj.from === sqName) sq.classList.add("hint-from");
-if (hintStage >= 2 && expectedMoveObj && expectedMoveObj.to === sqName) sq.classList.add("hint-to");
-const piece = game.get(sqName);
-if (piece) {
-const key = piece.color === "w" ? piece.type.toUpperCase() : piece.type;
-const pSpan = document.createElement("span");
-pSpan.className = "piece";
-pSpan.textContent = PIECES[key];
-sq.appendChild(pSpan);
-}
-sq.onclick = () => handleSquareClick(sqName);
-boardEl.appendChild(sq);
-});
-});
-}
-function getExpectedMoveObj() {
-if (moveIndex >= currentVar.moves.length) return null;
-const temp = new Chess(game.fen());
-return temp.move(currentVar.moves[moveIndex]);
-}
-function handleSquareClick(sqName) {
-if (moveIndex >= currentVar.moves.length) return;
-if (game.turn() !== currentOpening.side) return;
-if (!selectedSq) {
-const piece = game.get(sqName);
-if (piece && piece.color === currentOpening.side) {
-selectedSq = sqName;
-renderBoard();
-}
-return;
-}
-if (selectedSq === sqName) {
-selectedSq = null;
-renderBoard();
-return;
-}
-const expectedSan = currentVar.moves[moveIndex];
-const moveAttempt = game.move({ from: selectedSq, to: sqName, promotion: "q" });
-if (!moveAttempt) {
-const clickedPiece = game.get(sqName);
-selectedSq = (clickedPiece && clickedPiece.color === currentOpening.side) ? sqName : null;
-renderBoard();
-return;
-}
-if (moveAttempt.san === expectedSan) {
-selectedSq = null;
-hintStage = 0;
-moveIndex++;
-renderBoard();
-flashSquare(sqName, "flash-good");
-updatePGN();
-if (moveIndex >= currentVar.moves.length) {
-setFeedback(🎉 Line Complete! You mastered ${currentVar.name}. Hit "Next Random Variation" to keep drilling!, false);
-} else {
-setFeedback("Great book move! Opponent responding...", false);
-setTimeout(playOpponentMove, 380);
-}
-} else {
-game.undo();
-selectedSq = null;
-renderBoard();
-flashSquare(sqName, "flash-bad");
-setFeedback(Not the book move for ${currentVar.name} (expected ${expectedSan}). Try again or tap Hint!, true);
-}
-}
-function playOpponentMove() {
-if (moveIndex >= currentVar.moves.length) return;
-const oppMove = game.move(currentVar.moves[moveIndex]);
-moveIndex++;
-renderBoard();
-updatePGN();
-if (moveIndex >= currentVar.moves.length) {
-setFeedback(🎉 Line Complete! You mastered ${currentVar.name}., false);
-} else {
-setFeedback(Your turn! ${currentVar.note}, false);
-}
-}
-function flashSquare(sqName, cls) {
-const el = document.querySelector(.sq[data-sq="${sqName}"]);
-if (el) {
-el.classList.add(cls);
-setTimeout(() => el.classList.remove(cls), 450);
-}
-}
-function setFeedback(msg, isError) {
-const box = document.getElementById("feedbackBox");
-box.textContent = msg;
-box.className = "feedback-box" + (isError ? " error" : "");
-}
-function updatePGN() {
-document.getElementById("pgnBox").textContent = "Moves: " + (game.pgn() || "(Start of game)");
-}
-document.getElementById("hintBtn").onclick = () => {
-hintStage = Math.min(hintStage + 1, 2);
-renderBoard();
-};
-document.getElementById("resetBtn").onclick = () => loadLine(currentVar);
-document.getElementById("nextRandomBtn").onclick = () => startRandomOpening(currentOpening);
-document.getElementById("searchInput").oninput = renderSidebar;
-document.querySelectorAll(".filter-btn").forEach(btn => {
-btn.onclick = () => {
-document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
-btn.classList.add("active");
-sideFilter = btn.dataset.side;
-renderSidebar();
-};
-});
-startRandomOpening(OPENINGS[0]);
+  <script src="openings.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
